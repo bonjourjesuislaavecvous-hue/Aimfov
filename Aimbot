@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Discord</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="logo%20app.jpg">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Discord">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+--blue:#2563eb;
+--blue-light:#60a5fa;
+--blue-dark:#1e3a8a;
+--blue-mid:#1e40af;
+--bg:#000;
+--card-bg:rgba(14,14,14,.95);
+--border:rgba(37,99,235,.35);
+--text:#f3f4f6;
+--muted:#9ca3af;
+--dim:#6b7280;
+--item-bg:rgba(0,0,0,.55);
+--item-border:rgba(37,99,235,.25)
+}
+
+html,body{
+height:100%;
+background:var(--bg);
+font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;
+color:var(--text);
+-webkit-font-smoothing:antialiased;
+overflow-x:hidden
+}
+
+.animated-bg{
+position:fixed;
+inset:0;
+z-index:0;
+overflow:hidden
+}
+
+#neuralCanvas{
+position:absolute;
+inset:0;
+width:100%;
+height:100%
+}
+
+.neural-title{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+font-size:clamp(28px,10vw,80px);
+font-weight:900;
+color:rgba(37,99,235,.12);
+letter-spacing:10px;
+text-transform:uppercase;
+pointer-events:none;
+white-space:nowrap;
+animation:bgPulse 4s ease-in-out infinite
+}
+
+@keyframes bgPulse{
+0%,100%{opacity:.12;transform:translate(-50%,-50%) scale(1)}
+50%{opacity:.2;transform:translate(-50%,-50%) scale(1.02)}
+}
+
+#toast{
+position:fixed;
+top:16px;
+left:50%;
+transform:translateX(-50%) translateY(-120px);
+background:rgba(10,10,10,.97);
+border-radius:14px;
+padding:11px 20px;
+display:flex;
+align-items:center;
+gap:10px;
+z-index:9998;
+min-width:240px;
+max-width:88vw;
+transition:transform .4s cubic-bezier(.175,.885,.32,1.275);
+border:1px solid var(--blue);
+box-shadow:0 8px 32px rgba(0,0,0,.6)
+}
+
+#toast.show{
+transform:translateX(-50%) translateY(0)
+}
+
+#toast.success{border-color:#10b981}
+#toast.error{border-color:#ef4444}
+#toast.loading{border-color:var(--blue-light)}
+
+.toast-icon{
+width:22px;
+height:22px;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:12px;
+font-weight:700;
+flex-shrink:0
+}
+
+#toast.success .toast-icon{background:#10b981;color:#fff}
+#toast.error .toast-icon{background:#ef4444;color:#fff}
+#toast.loading .toast-icon{
+background:var(--blue);
+color:#fff;
+animation:spin .8s linear infinite
+}
+
+@keyframes spin{
+to{transform:rotate(360deg)}
+}
+
+.toast-msg{
+font-size:13px;
+font-weight:500;
+color:var(--text)
+}
+
+.container{
+position:relative;
+z-index:2;
+min-height:100dvh;
+display:flex;
+align-items:center;
+justify-content:center;
+padding:16px
+}
+
+.main-card{
+background:var(--card-bg);
+backdrop-filter:blur(24px) saturate(160%);
+-webkit-backdrop-filter:blur(24px) saturate(160%);
+border-radius:clamp(16px,4vw,22px);
+border:1px solid var(--border);
+box-shadow:0 0 0 1px rgba(37,99,235,.08),0 0 60px rgba(37,99,235,.2);
+width:100%;
+max-width:420px;
+padding:clamp(20px,5vw,32px);
+max-height:92dvh;
+overflow-y:auto;
+overflow-x:hidden
+}
+
+.main-card::-webkit-scrollbar{width:4px}
+.main-card::-webkit-scrollbar-track{background:transparent}
+.main-card::-webkit-scrollbar-thumb{
+background:rgba(37,99,235,.4);
+border-radius:4px
+}
+
+.header{
+text-align:center;
+margin-bottom:18px
+}
+
+.logo{
+width:clamp(72px,20vw,92px);
+height:clamp(72px,20vw,92px);
+border-radius:50%;
+margin:0 auto 12px;
+display:flex;
+align-items:center;
+justify-content:center;
+overflow:hidden
+}
+
+.logo img{
+width:100%;
+height:100%;
+object-fit:cover;
+display:block
+}
+
+.app-title{
+font-size:clamp(20px,5vw,26px);
+font-weight:800;
+letter-spacing:1px;
+background:linear-gradient(135deg,var(--blue),var(--blue-light));
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+background-clip:text;
+margin-bottom:4px
+}
+
+.copyright{
+font-size:10px;
+color:var(--dim);
+font-weight:700;
+letter-spacing:1px
+}
+
+.tabs{
+display:flex;
+gap:6px;
+background:rgba(0,0,0,.45);
+border:1px solid rgba(37,99,235,.18);
+border-radius:14px;
+padding:5px;
+margin-bottom:18px
+}
+
+.tab{
+flex:1;
+padding:10px 4px;
+border:none;
+background:transparent;
+color:var(--dim);
+border-radius:10px;
+cursor:pointer;
+font-size:clamp(9px,2.5vw,11px);
+font-weight:700;
+text-transform:uppercase;
+letter-spacing:.5px;
+display:flex;
+flex-direction:column;
+align-items:center;
+gap:5px;
+transition:all .25s;
+-webkit-tap-highlight-color:transparent
+}
+
+.tab svg{
+width:18px;
+height:18px;
+transition:color .25s
+}
+
+.tab.active{
+background:linear-gradient(135deg,var(--blue),var(--blue-mid));
+color:#fff;
+box-shadow:0 4px 14px rgba(37,99,235,.4)
+}
+
+.tab-content{
+display:none;
+animation:fadeUp .25s ease
+}
+
+.tab-content.active{display:block}
+
+@keyframes fadeUp{
+from{opacity:0;transform:translateY(8px)}
+to{opacity:1;transform:translateY(0)}
+}
+
+.section-title{
+font-size:10px;
+font-weight:800;
+color:var(--dim);
+text-transform:uppercase;
+letter-spacing:2px;
+margin:0 0 12px;
+display:flex;
+align-items:center;
+gap:8px
+}
+
+.section-title::after{
+content:'';
+flex:1;
+height:1px;
+background:rgba(255,255,255,.07)
+}
+
+.feature-item{
+background:var(--item-bg);
+border:1px solid var(--item-border);
+border-radius:12px;
+padding:clamp(10px,3vw,14px);
+margin-bottom:10px;
+display:flex;
+align-items:center;
+gap:clamp(10px,3vw,14px);
+transition:border-color .25s;
+width:100%;
+height:85px
+}
+
+.feature-item:last-child{margin-bottom:0}
+
+.feature-icon-wrap{
+width:38px;
+height:38px;
+flex-shrink:0;
+border-radius:9px;
+background:rgba(37,99,235,.15);
+display:flex;
+align-items:center;
+justify-content:center
+}
+
+.feature-icon-wrap svg{
+width:18px;
+height:18px;
+color:var(--blue-light)
+}
+
+.feature-info{
+flex:1;
+min-width:0
+}
+
+.feature-title{
+font-size:clamp(11px,3vw,13px);
+font-weight:700;
+color:var(--text);
+text-transform:uppercase;
+letter-spacing:.4px;
+margin-bottom:3px;
+white-space:nowrap;
+overflow:hidden;
+text-overflow:ellipsis
+}
+
+.feature-desc{
+font-size:clamp(10px,2.5vw,12px);
+color:var(--muted);
+line-height:1.35;
+display:-webkit-box;
+line-clamp:2;
+-webkit-line-clamp:2;
+-webkit-box-orient:vertical;
+overflow:hidden;
+text-overflow:ellipsis
+}
+
+.toggle{
+position:relative;
+width:48px;
+height:28px;
+flex-shrink:0;
+background:#374151;
+border-radius:14px;
+cursor:pointer;
+transition:background .3s;
+-webkit-tap-highlight-color:transparent
+}
+
+.toggle.active{
+background:linear-gradient(135deg,var(--blue),#3b82f6)
+}
+
+.toggle-thumb{
+position:absolute;
+top:3px;
+left:3px;
+width:22px;
+height:22px;
+background:#fff;
+border-radius:50%;
+transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+box-shadow:0 2px 6px rgba(0,0,0,.35)
+}
+
+.toggle.active .toggle-thumb{
+transform:translateX(20px)
+}
+
+.info-box{
+background:rgba(37,99,235,.08);
+border:1px solid rgba(37,99,235,.28);
+border-radius:12px;
+padding:15px;
+margin-top:18px;
+text-align:center
+}
+
+.info-label{
+font-size:10px;
+color:var(--muted);
+text-transform:uppercase;
+letter-spacing:1px;
+margin-bottom:4px
+}
+
+.info-value{
+font-size:15px;
+font-weight:700;
+color:var(--blue-light)
+}
+
+.info-subtext{
+font-size:11px;
+color:var(--dim);
+margin-top:4px
+}
+
+.btn{
+width:100%;
+padding:15px 20px;
+border:none;
+border-radius:14px;
+font-size:15px;
+font-weight:800;
+cursor:pointer;
+letter-spacing:1px;
+text-transform:uppercase;
+display:flex;
+align-items:center;
+justify-content:center;
+gap:8px;
+transition:all .25s
+}
+
+.btn-inject{
+background:linear-gradient(135deg,var(--blue),var(--blue-mid));
+color:#fff;
+box-shadow:0 8px 24px rgba(37,99,235,.45);
+margin-top:20px
+}
+
+.btn:disabled{
+opacity:.6;
+cursor:not-allowed
+}
+</style>
+</head>
+
+<body>
+
+<div class="animated-bg">
+    <canvas id="neuralCanvas"></canvas>
+    <div class="neural-title">sielzada</div>
+</div>
+
+<div id="toast">
+    <div class="toast-icon" id="toastIcon"></div>
+    <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<!-- PANNEAU DIRECT -->
+<div id="mainApp" class="container">
+    <div class="main-card">
+
+        <div class="header">
+            <div class="logo">
+                <img src="vggccf/images/logo.png" alt="Sielzada Logo">
+            </div>
+
+            <h1 class="app-title">sielzada</h1>
+            <p class="copyright">copyright : sielzada</p>
+        </div>
+
+        <div class="tabs">
+
+            <button class="tab active" data-tab="features">
+                <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87
+                    1.18 6.88L12 17.77l-6.18 3.25L7
+                    14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                Funções
+            </button>
+
+            <button class="tab" data-tab="optimization">
+                <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7
+                    c0 6 8 10 8 10z"/>
+                </svg>
+                Otimização
+            </button>
+
+            <button class="tab" data-tab="account">
+                <svg viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8
+                    a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Conta
+            </button>
+
+        </div>
+
+        <div id="features" class="tab-content active">
+
+            <div class="section-title">Combate</div>
+
+            <div id="featuresList"></div>
+
+        </div>
+
+        <div id="optimization" class="tab-content">
+
+            <div class="section-title">Sistema</div>
+
+            <div id="optimizationList"></div>
+
+        </div>
+
+        <div id="account" class="tab-content">
+
+            <div class="section-title">Informações</div>
+
+            <div class="info-box">
+
+                <div class="info-label">Status</div>
+
+                <div class="info-value">
+                    Acesso direto
+                </div>
+
+                <div class="info-subtext">
+                    Nenhuma chave necessária
+                </div>
+
+            </div>
+
+        </div>
+
+        <button class="btn btn-inject" id="injectBtn">
+            ATIVAR NO JOGO
+        </button>
+
+    </div>
+</div>
+
+<script>
+
+/* =========================
+   CANVAS NEURAL
+========================= */
+
+const canvas=document.getElementById('neuralCanvas');
+const ctx=canvas.getContext('2d');
+
+function resizeCanvas(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+}
+
+resizeCanvas();
+
+window.addEventListener('resize',resizeCanvas);
+
+const PARTICLES=Array.from(
+    {length:70},
+    ()=>({
+        x:Math.random()*innerWidth,
+        y:Math.random()*innerHeight,
+        vx:(Math.random()-.5)*.45,
+        vy:(Math.random()-.5)*.45,
+        r:Math.random()*1.8+.8
+    })
+);
+
+function drawNeural(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    PARTICLES.forEach(p=>{
+
+        p.x+=p.vx;
+        p.y+=p.vy;
+
+        if(p.x<0||p.x>canvas.width)
+            p.vx*=-1;
+
+        if(p.y<0||p.y>canvas.height)
+            p.vy*=-1;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            p.x,
+            p.y,
+            p.r,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fillStyle='rgba(37,99,235,.7)';
+        ctx.fill();
+
+    });
+
+    for(let i=0;i<PARTICLES.length;i++){
+
+        for(let j=i+1;j<PARTICLES.length;j++){
+
+            const dx=
+                PARTICLES[i].x-
+                PARTICLES[j].x;
+
+            const dy=
+                PARTICLES[i].y-
+                PARTICLES[j].y;
+
+            const d=Math.sqrt(
+                dx*dx+dy*dy
+            );
+
+            if(d<140){
+
+                ctx.beginPath();
+
+                ctx.strokeStyle=
+                    `rgba(37,99,235,${
+                        (1-d/140)*.25
+                    })`;
+
+                ctx.lineWidth=1;
+
+                ctx.moveTo(
+                    PARTICLES[i].x,
+                    PARTICLES[i].y
+                );
+
+                ctx.lineTo(
+                    PARTICLES[j].x,
+                    PARTICLES[j].y
+                );
+
+                ctx.stroke();
+
+            }
+
+        }
+
+    }
+
+    requestAnimationFrame(drawNeural);
+}
+
+drawNeural();
+
+
+/* =========================
+   TOAST
+========================= */
+
+let toastTimer;
+
+function showToast(
+    msg,
+    type='success'
+){
+
+    const el=
+        document.getElementById('toast');
+
+    const icon=
+        document.getElementById('toastIcon');
+
+    const text=
+        document.getElementById('toastMsg');
+
+    el.className=type;
+
+    icon.textContent=
+        type==='success'
+        ?'✓'
+        :type==='error'
+        ?'✕'
+        :'↻';
+
+    text.textContent=msg;
+
+    el.classList.add('show');
+
+    clearTimeout(toastTimer);
+
+    if(type!=='loading'){
+
+        toastTimer=setTimeout(
+            ()=>el.classList.remove('show'),
+            3000
+        );
+
+    }
+
+}
+
+
+/* =========================
+   FEATURES
+========================= */
+
+const FEATURES=[
+
+{
+id:0,
+cat:'features',
+title:'Precisão em 90%',
+desc:'Aumenta a precisão do seu celular deixando completamente estável.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<circle cx="12" cy="12" r="10"/>
+<line x1="22" y1="12" x2="18" y2="12"/>
+<line x1="6" y1="12" x2="2" y2="12"/>
+<line x1="12" y1="6" x2="12" y2="2"/>
+<line x1="12" y1="22" x2="12" y2="18"/>
+<circle cx="12" cy="12" r="4"/>
+</svg>`
+},
+
+{
+id:1,
+cat:'features',
+title:'Reduzir Recoil',
+desc:'Diminui o recuo de armas ar e smg deixando os tiros muito mais retos.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<line x1="12" y1="5" x2="12" y2="19"/>
+<polyline points="19 12 12 19 5 12"/>
+</svg>`
+},
+
+{
+id:4,
+cat:'features',
+title:'Mira Responsiva',
+desc:'Melhora a resposta da tela deixando a mira mais precisa.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<circle cx="12" cy="12" r="9"/>
+<line x1="12" y1="3" x2="12" y2="7"/>
+<line x1="12" y1="17" x2="12" y2="21"/>
+<line x1="3" y1="12" x2="7" y2="12"/>
+<line x1="17" y1="12" x2="21" y2="12"/>
+</svg>`
+},
+
+{
+id:2,
+cat:'optimization',
+title:'Remover Lags',
+desc:'Zera o atraso de resposta do toque deixando a tela muito mais rápida.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+</svg>`
+},
+
+{
+id:3,
+cat:'optimization',
+title:'Travar 60 FPS',
+desc:'Força seu dispositivo a ficar estável a 60FPS sem nenhum tipo de queda.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<rect x="2" y="3" width="20" height="14" rx="2"/>
+<line x1="8" y1="21" x2="16" y2="21"/>
+<line x1="12" y1="17" x2="12" y2="21"/>
+<polyline points="4 10 8 10 10 6 14 14 16 10 20 10"/>
+</svg>`
+},
+
+{
+id:5,
+cat:'optimization',
+title:'Modo Desempenho',
+desc:'Otimiza o sistema para maior desempenho no jogo.',
+svg:`<svg viewBox="0 0 24 24" fill="none"
+stroke="currentColor" stroke-width="2"
+stroke-linecap="round" stroke-linejoin="round">
+<path d="M12 3v6"/>
+<path d="M6.34 6.34l4.24 4.24"/>
+<path d="M3 12h6"/>
+<path d="M6.34 17.66l4.24-4.24"/>
+<path d="M12 21v-6"/>
+<path d="M17.66 17.66l-4.24-4.24"/>
+<path d="M21 12h-6"/>
+<path d="M17.66 6.34l-4.24 4.24"/>
+</svg>`
+}
+
+];
+
+const states=
+    new Array(FEATURES.length).fill(false);
+
+
+function buildFeatures(){
+
+    let fHTML='';
+    let oHTML='';
+
+    FEATURES.forEach(f=>{
+
+        const html=`
+
+        <div class="feature-item">
+
+            <div class="feature-icon-wrap">
+                ${f.svg}
+            </div>
+
+            <div class="feature-info">
+
+                <div class="feature-title">
+                    ${f.title}
+                </div>
+
+                <div class="feature-desc">
+                    ${f.desc}
+                </div>
+
+            </div>
+
+            <div
+                class="toggle ${states[f.id]?'active':''}"
+                data-id="${f.id}"
+                role="switch"
+                aria-checked="${states[f.id]}"
+            >
+
+                <div class="toggle-thumb"></div>
+
+            </div>
+
+        </div>
+
+        `;
+
+        if(f.cat==='features')
+            fHTML+=html;
+        else
+            oHTML+=html;
+
+    });
+
+    document.getElementById(
+        'featuresList'
+    ).innerHTML=fHTML;
+
+    document.getElementById(
+        'optimizationList'
+    ).innerHTML=oHTML;
+
+
+    document
+    .querySelectorAll('.toggle')
+    .forEach(t=>{
+
+        t.addEventListener(
+            'click',
+            function(){
+
+                const id=
+                    parseInt(this.dataset.id);
+
+                states[id]=!states[id];
+
+                this.classList.toggle(
+                    'active'
+                );
+
+                this.setAttribute(
+                    'aria-checked',
+                    states[id]
+                );
+
+                showToast(
+                    states[id]
+                    ?`${FEATURES[id].title} ativada!`
+                    :`${FEATURES[id].title} desativada!`
+                );
+
+            }
+        );
+
+    });
+
+}
+
+
+/* =========================
+   TABS
+========================= */
+
+document
+.querySelectorAll('.tab')
+.forEach(tab=>{
+
+    tab.addEventListener(
+        'click',
+        function(){
+
+            const target=
+                this.dataset.tab;
+
+            document
+            .querySelectorAll('.tab')
+            .forEach(t=>{
+                t.classList.remove(
+                    'active'
+                );
+            });
+
+            document
+            .querySelectorAll('.tab-content')
+            .forEach(c=>{
+                c.classList.remove(
+                    'active'
+                );
+            });
+
+            this.classList.add(
+                'active'
+            );
+
+            document
+            .getElementById(target)
+            .classList.add('active');
+
+        }
+    );
+
+});
+
+
+/* =========================
+   ACTIVATION
+========================= */
+
+document
+.getElementById('injectBtn')
+.addEventListener(
+    'click',
+    function(){
+
+        const active=
+            states.filter(Boolean).length;
+
+        if(!active){
+
+            showToast(
+                'Ative pelo menos uma função!',
+                'error'
+            );
+
+            return;
+        }
+
+        this.disabled=true;
+        this.textContent='ATIVANDO...';
+
+        document
+        .querySelectorAll('.toggle')
+        .forEach(t=>{
+            t.style.pointerEvents='none';
+            t.style.opacity='.5';
+        });
+
+        showToast(
+            'Iniciando ativação...',
+            'loading'
+        );
+
+
+        setTimeout(()=>{
+
+            showToast(
+                'Ativação concluída!',
+                'success'
+            );
+
+            this.disabled=false;
+            this.textContent='ABRIR FREE FIRE';
+
+            document
+            .querySelectorAll('.toggle')
+            .forEach(t=>{
+                t.style.pointerEvents='';
+                t.style.opacity='';
+            });
+
+
+            setTimeout(()=>{
+
+                showToast(
+                    'Abrindo Free Fire...',
+                    'loading'
+                );
+
+                setTimeout(()=>{
+
+                    window.location.href=
+                        'freefireth://';
+
+                },1000);
+
+            },600);
+
+        },3000);
+
+    }
+);
+
+
+/* =========================
+   INIT
+========================= */
+
+buildFeatures();
+
+</script>
+
+</body>
+</html>
